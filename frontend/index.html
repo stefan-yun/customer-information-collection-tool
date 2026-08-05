@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>巴西公司注册资料收集</title>
+<style>
+  :root {
+    --primary: #1a5f7a;
+    --danger: #c0392b;
+    --warn-bg: #fff8e1;
+    --warn-border: #f0ad4e;
+    --required-bg: #fdecea;
+    --required-border: #e0463b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 16px 80px;
+    color: #222;
+    background: #f7f8fa;
+  }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .subtitle { color: #666; font-size: 14px; margin-bottom: 24px; }
+  section.card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  section.card h2 { font-size: 17px; margin: 0 0 4px; }
+  section.card .desc { color: #777; font-size: 13px; margin-bottom: 16px; }
+  .upload-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .upload-item { flex: 1 1 200px; }
+  .upload-item label { display: block; font-size: 13px; margin-bottom: 4px; color: #444; }
+  .upload-item input[type=file] { width: 100%; font-size: 12px; }
+  .file-input-row { display: flex; align-items: center; gap: 6px; }
+  .file-input-row input[type=file] { flex: 1; min-width: 0; }
+  .clear-file-btn {
+    flex: 0 0 auto; width: 24px; height: 24px; border: 1px solid #ccc; border-radius: 4px;
+    background: #f2f2f2; cursor: pointer; font-size: 12px; color: var(--danger); line-height: 1; padding: 0;
+  }
+  .clear-file-btn:hover { background: var(--required-bg); }
+  .optional-tag { color: #999; font-weight: normal; }
+  button.extract-btn, button.submit-btn {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  button.extract-btn:disabled, button.submit-btn:disabled { background: #aaa; cursor: not-allowed; }
+  .progress-wrap { display: none; align-items: center; gap: 10px; margin-top: 10px; }
+  .progress-wrap.active { display: flex; }
+  .progress-track { flex: 1; height: 8px; background: #eee; border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.3s ease; }
+  .progress-pct { font-size: 13px; color: #555; min-width: 36px; text-align: right; }
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .field { display: flex; flex-direction: column; }
+  .field label { font-size: 13px; color: #444; margin-bottom: 4px; }
+  .field label .pt { color: #888; font-weight: normal; }
+  .field label .star { color: var(--danger); }
+  .field input, .field select {
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font-size: 14px;
+  }
+  .field.required-empty input, .field.required-empty select { border-color: var(--required-border); background: var(--required-bg); }
+  .field.has-warning input, .field.has-warning select { border-color: var(--warn-border); background: var(--warn-bg); }
+  .field .hint { font-size: 11px; color: #999; margin-top: 2px; }
+  .field .warning-text { font-size: 11px; color: #a06a00; margin-top: 2px; }
+  .banner { padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; }
+  .banner.stale { background: var(--warn-bg); border: 1px solid var(--warn-border); color: #7a4c00; }
+  .toggle-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .toggle-row label { font-size: 14px; }
+  #adminSameNote { color: #777; font-size: 13px; }
+  .footer-submit { text-align: center; margin-top: 30px; }
+  .status-msg { text-align: center; font-size: 14px; margin-top: 10px; }
+  .success-box {
+    text-align: center; padding: 40px 20px; background: #fff; border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .success-box h2 { color: var(--primary); }
+</style>
+</head>
+<body>
+
+<h1>巴西公司注册客户资料收集</h1>
+<div class="subtitle">请上传相关证件，系统会自动识别并预填资料；识别不到或本身证件上没有的信息，请在下方手动填写。</div>
+
+<div id="formRoot">
+
+  <section class="card" id="sectionCompany">
+    <h2>一、新公司基本信息</h2>
+    <div class="desc">这部分是要注册的新巴西公司的信息，需要您手动填写。</div>
+    <div class="field-grid" id="companyFields"></div>
+  </section>
+
+  <section class="card" id="sectionHolding">
+    <h2>二、股东（持股公司）文件</h2>
+    <div class="desc">请上传公司章程(AOA/AOI)、公司注册证书(CI)、商业登记证(BR)、周年申报表(NNC1/NAR1)——有哪份传哪份。</div>
+    <div class="upload-row">
+      <div class="upload-item"><label>公司章程 AOA/AOI</label><input type="file" id="holding_aoa"></div>
+      <div class="upload-item"><label>注册证书 CI</label><input type="file" id="holding_ci"></div>
+      <div class="upload-item"><label>商业登记证 BR</label><input type="file" id="holding_br"></div>
+      <div class="upload-item"><label>NNC1/NAR1</label><input type="file" id="holding_nnc1"></div>
+    </div>
+    <button class="extract-btn" onclick="extractHolding()">识别文件</button>
+    <span class="status-msg" id="holdingStatus"></span>
+    <div class="progress-wrap" id="holdingProgressWrap">
+      <div class="progress-track"><div class="progress-fill" id="holdingProgressFill"></div></div>
+      <span class="progress-pct" id="holdingProgressPct">0%</span>
+    </div>
+    <div class="field-grid" id="holdingFields"></div>
+  </section>
+
+  <section class="card" id="sectionUbo">
+    <h2>三、最终受益人 / UBO</h2>
+    <div class="desc">请上传该人的身份证、护照——资料识别只从这两份文件读取。CPF个人税号证书（<span class="optional-tag">如果还没有可以不传</span>）和地址证明（须为90天内）也需要收集存档，但不会从中提取字段内容。</div>
+    <div class="upload-row">
+      <div class="upload-item"><label>身份证正面</label><input type="file" id="ubo_id_front"></div>
+      <div class="upload-item"><label>身份证背面</label><input type="file" id="ubo_id_back"></div>
+      <div class="upload-item"><label>护照</label><input type="file" id="ubo_passport"></div>
+      <div class="upload-item"><label>CPF证书 <span class="optional-tag">(可选)</span></label><input type="file" id="ubo_cpf_certificate"></div>
+      <div class="upload-item"><label>地址证明（90天内，仅存档）</label><input type="file" id="ubo_proof_of_address"></div>
+    </div>
+    <button class="extract-btn" onclick="extractPerson('ubo')">识别文件</button>
+    <span class="status-msg" id="uboStatus"></span>
+    <div class="progress-wrap" id="uboProgressWrap">
+      <div class="progress-track"><div class="progress-fill" id="uboProgressFill"></div></div>
+      <span class="progress-pct" id="uboProgressPct">0%</span>
+    </div>
+    <div class="field-grid" id="uboFields"></div>
+    <div class="field-grid" id="uboManualFields"></div>
+  </section>
+
+  <section class="card" id="sectionAdmin">
+    <h2>四、公司管理员（法人代表）</h2>
+    <div class="toggle-row">
+      <input type="checkbox" id="adminSameAsUbo" onchange="toggleAdminSame()">
+      <label for="adminSameAsUbo">跟最终受益人是同一个人</label>
+      <span id="adminSameNote"></span>
+    </div>
+    <div id="adminUploadBlock">
+      <div class="desc">请上传该人的身份证、护照——资料识别只从这两份文件读取。CPF个人税号证书（<span class="optional-tag">如果还没有可以不传</span>）和地址证明（须为90天内）也需要收集存档，但不会从中提取字段内容。</div>
+      <div class="upload-row">
+        <div class="upload-item"><label>身份证正面</label><input type="file" id="admin_id_front"></div>
+        <div class="upload-item"><label>身份证背面</label><input type="file" id="admin_id_back"></div>
+        <div class="upload-item"><label>护照</label><input type="file" id="admin_passport"></div>
+        <div class="upload-item"><label>CPF证书 <span class="optional-tag">(可选)</span></label><input type="file" id="admin_cpf_certificate"></div>
+        <div class="upload-item"><label>地址证明（90天内，仅存档）</label><input type="file" id="admin_proof_of_address"></div>
+      </div>
+      <button class="extract-btn" onclick="extractPerson('administrador')">识别文件</button>
+      <span class="status-msg" id="administradorStatus"></span>
+      <div class="progress-wrap" id="administradorProgressWrap">
+        <div class="progress-track"><div class="progress-fill" id="administradorProgressFill"></div></div>
+        <span class="progress-pct" id="administradorProgressPct">0%</span>
+      </div>
+      <div class="field-grid" id="administradorFields"></div>
+      <div class="field-grid" id="administradorManualFields"></div>
+    </div>
+  </section>
+
+  <div class="footer-submit">
+    <button class="submit-btn" id="submitBtn" onclick="submitAll()">提交</button>
+    <div class="status-msg" id="submitStatus"></div>
+  </div>
+
+</div>
+
+<div id="successRoot" style="display:none;">
+  <div class="success-box">
+    <h2>提交成功</h2>
+    <p>您的资料已收到，我们的团队会尽快核对，如有问题会主动联系您。</p>
+    <p>提交编号：<b id="successId"></b></p>
+  </div>
+</div>
+
+<script>
+const COMPANY_FIELDS = [
+  {key:'razao_social', cn:'公司名称', pt:'RAZAO SOCIAL', required:true, hint:'例: XXX LTDA'},
+  {key:'nome_fantasia', cn:'公司品牌', pt:'NOME FANTASIA', required:true},
+  {key:'site', cn:'店铺网址', pt:'SITE', required:true, hint:'可以是亚马逊/美客多/官网'},
+  {key:'gmv_estimate', cn:'预计在巴西市场上的GMV', pt:'GMV', required:true},
+  {key:'revenue_scale', cn:'集团关联公司整体营收规模', pt:'Faturamento anual total consolidado', required:true, hint:'美金，用于银行开户评估'},
+  {key:'tax_regime', cn:'税收制度', pt:'REGIME TRIBUTÁRIO', required:true, type:'select',
+    options:[{label:'预估利润制', value:'Lucro Presumido'}, {label:'实际利润制', value:'Lucro Real'}]},
+  {key:'capital_social', cn:'注册资金', pt:'CAPITAL SOCIAL', required:true, hint:'建议100万雷亚尔以上，不需要实缴'},
+  {key:'cnae_1', cn:'营业项目1(主要)', pt:'CNAE1(principal)', required:true, hint:'详细列出售卖商品'},
+  {key:'cnae_2', cn:'营业项目2(次要)', pt:'CNAE2(secundário)'},
+  {key:'cnae_3', cn:'营业项目3(次要)', pt:'CNAE3(secundário)'},
+  {key:'cnae_4', cn:'营业项目4(次要)', pt:'CNAE4(secundário)'},
+  {key:'cnae_5', cn:'营业项目5(次要)', pt:'CNAE5(secundário)'},
+  {key:'cnae_6', cn:'营业项目6(次要)', pt:'CNAE6(secundário)'},
+  {key:'cnae_7', cn:'营业项目7(次要)', pt:'CNAE7(secundário)'},
+  {key:'cnae_8', cn:'营业项目8(次要)', pt:'CNAE8(secundário)'},
+  {key:'cnae_9', cn:'营业项目9(次要)', pt:'CNAE9(secundário)'},
+];
+
+const HOLDING_FIELDS = [
+  {key:'holding_name', cn:'公司名字', pt:'NOME', required:true},
+  {key:'registration_no', cn:'公司注册号', pt:'Nº DE REGISTRO', required:true},
+  {key:'incorporation_date', cn:'成立日期', pt:'NASCIMENTO/INICIO', required:true},
+  {key:'cep', cn:'邮编', pt:'CEP'},
+  {key:'numero', cn:'门牌号', pt:'NUMERO'},
+  {key:'logradouro', cn:'住址路名', pt:'LOGRADOURO', required:true},
+  {key:'bairro', cn:'区', pt:'BAIRRO', required:true, hint:'区/镇/乡'},
+  {key:'cidade', cn:'市', pt:'CIDADE', required:true},
+  {key:'uf', cn:'省', pt:'UF', required:true},
+];
+
+const PERSON_EXTRACT_FIELDS = [
+  {key:'nome', cn:'姓名', pt:'NOME', required:true},
+  {key:'cpf', cn:'税卡', pt:'CPF'},
+  {key:'nascimento', cn:'出生日期', pt:'NASCIMENTO', required:true},
+  {key:'passaporte', cn:'护照号码', pt:'PASSAPORTE', required:true},
+  {key:'data_expedicao', cn:'护照签发日期', pt:'DATA EXPEDIÇÃO', required:true},
+  {key:'id_nacional', cn:'身份证号码', pt:'Nº DE IDENTIDADE NACIONAL', required:true},
+  {key:'mae', cn:'母亲姓名', pt:'MAE', required:true, hint:'用于公司注册登记'},
+  {key:'pai', cn:'父亲名字', pt:'PAI', required:true, hint:'用于公司注册登记'},
+  {key:'cep', cn:'邮编', pt:'CEP', required:true},
+  {key:'numero', cn:'门牌号码', pt:'NUMERO', required:true},
+  {key:'logradouro', cn:'住址路名', pt:'LOGRADOURO', required:true},
+  {key:'bairro', cn:'区', pt:'BAIRRO', required:true, hint:'区/镇/乡'},
+  {key:'cidade', cn:'市', pt:'CIDADE', required:true},
+  {key:'uf', cn:'省', pt:'UF', required:true},
+  {key:'naturalidade', cn:'出生的省份和城市', pt:'NATURALIDADE', required:true},
+];
+
+// 法人代表(administrador)专用字段集——邮编/门牌号现在UBO和法人都是必填，两者定义
+// 已经一致，这里保留独立引用只是为了不用改其他调用点
+const ADMINISTRADOR_EXTRACT_FIELDS = PERSON_EXTRACT_FIELDS;
+
+const PERSON_MANUAL_FIELDS_BASE = [
+  {key:'estado_civil', cn:'婚姻状态', pt:'ESTADO CIVIL', required:true, type:'select',
+    options:[
+      {label:'未婚', value:'Single'},
+      {label:'已婚', value:'Married'},
+    ]},
+  {key:'quotas', cn:'股份占有', pt:'QUOTAS', required:true},
+  {key:'celular', cn:'手机号码', pt:'CELULAR', required:true, hint:'用于银行开户'},
+  {key:'email', cn:'邮箱', pt:'EMAIL', required:true, hint:'用于银行开户'},
+];
+const UBO_ADMIN_FLAG_FIELD = {key:'is_administrador', cn:'他是否要成为公司管理员', pt:'ADMINISTRADOR?', required:true, type:'select', options:['YES','NO']};
+
+const state = {
+  holding: {uploadId: null, data: {}},
+  ubo: {uploadId: null, data: {}},
+  administrador: {uploadId: null, data: {}, sameAsUbo: false},
+};
+
+function renderFieldGrid(containerId, defs, dataObj) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  const warnings = dataObj.warnings || [];
+  defs.forEach(def => {
+    const value = dataObj[def.key] || '';
+    const relatedWarning = warnings.find(w => w.includes(def.pt) || w.includes(def.key));
+    const isEmpty = def.required && !value;
+    const wrap = document.createElement('div');
+    wrap.className = 'field' + (isEmpty ? ' required-empty' : '') + (relatedWarning ? ' has-warning' : '');
+    const label = document.createElement('label');
+    label.innerHTML = `${def.cn} <span class="pt">/ ${def.pt}</span> ${def.required ? '<span class="star">*</span>' : ''}`;
+    wrap.appendChild(label);
+
+    let input;
+    if (def.type === 'select') {
+      input = document.createElement('select');
+      const blank = document.createElement('option');
+      blank.value = ''; blank.textContent = '请选择';
+      input.appendChild(blank);
+      def.options.forEach(opt => {
+        // 选项可以是纯字符串（显示文字=实际写入值），也可以是{label,value}
+        // （界面显示label，但实际存进client_data/写进Excel的是value——比如
+        // 婚姻状态界面显示中文，写入Excel是英文）
+        const optValue = (typeof opt === 'object') ? opt.value : opt;
+        const optLabel = (typeof opt === 'object') ? opt.label : opt;
+        const o = document.createElement('option');
+        o.value = optValue; o.textContent = optLabel;
+        if (optValue === value) o.selected = true;
+        input.appendChild(o);
+      });
+    } else {
+      input = document.createElement('input');
+      input.type = 'text';
+      input.value = value;
+    }
+    input.dataset.key = def.key;
+    input.addEventListener('input', () => { dataObj[def.key] = input.value; });
+    input.addEventListener('change', () => { dataObj[def.key] = input.value; });
+    wrap.appendChild(input);
+
+    if (def.hint) {
+      const hint = document.createElement('div');
+      hint.className = 'hint';
+      hint.textContent = def.hint;
+      wrap.appendChild(hint);
+    }
+    if (relatedWarning) {
+      const w = document.createElement('div');
+      w.className = 'warning-text';
+      w.textContent = relatedWarning;
+      wrap.appendChild(w);
+    }
+    container.appendChild(wrap);
+  });
+}
+
+function enhanceFileInputs() {
+  document.querySelectorAll('.upload-item input[type=file]').forEach(input => {
+    if (input.dataset.enhanced) return;
+    input.dataset.enhanced = '1';
+    const row = document.createElement('div');
+    row.className = 'file-input-row';
+    input.parentNode.insertBefore(row, input);
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'clear-file-btn';
+    clearBtn.textContent = '✕';
+    clearBtn.title = '清除已选文件';
+    clearBtn.onclick = () => { input.value = ''; };
+    row.appendChild(clearBtn);
+    row.appendChild(input);
+  });
+}
+enhanceFileInputs();
+
+renderFieldGrid('companyFields', COMPANY_FIELDS, {});
+
+function setProgress(prefix, pct) {
+  const wrap = document.getElementById(prefix + 'ProgressWrap');
+  const fill = document.getElementById(prefix + 'ProgressFill');
+  const pctEl = document.getElementById(prefix + 'ProgressPct');
+  wrap.classList.add('active');
+  fill.style.width = pct + '%';
+  pctEl.textContent = pct + '%';
+}
+
+function hideProgress(prefix) {
+  document.getElementById(prefix + 'ProgressWrap').classList.remove('active');
+}
+
+async function pollExtractJob(jobId, prefix) {
+  while (true) {
+    const resp = await fetch(`/api/extract/jobs/${jobId}`);
+    if (!resp.ok) throw new Error(await resp.text());
+    const job = await resp.json();
+    setProgress(prefix, job.progress);
+    if (job.status === 'done') return job.result;
+    if (job.status === 'error') throw new Error(job.error || '识别失败');
+    await new Promise(r => setTimeout(r, 600));
+  }
+}
+
+async function extractHolding() {
+  const statusEl = document.getElementById('holdingStatus');
+  statusEl.textContent = '识别中，请稍候…';
+  setProgress('holding', 0);
+  const fd = new FormData();
+  ['aoa','ci','br','nnc1'].forEach(k => {
+    const f = document.getElementById('holding_' + k).files[0];
+    if (f) fd.append(k, f);
+  });
+  try {
+    const resp = await fetch('/api/extract/company', {method:'POST', body: fd});
+    if (!resp.ok) throw new Error(await resp.text());
+    const {job_id} = await resp.json();
+    const data = await pollExtractJob(job_id, 'holding');
+    state.holding.uploadId = data.upload_id;
+    state.holding.data = data;
+    renderFieldGrid('holdingFields', HOLDING_FIELDS, state.holding.data);
+    statusEl.textContent = '识别完成，请核对下方字段';
+  } catch (e) {
+    statusEl.textContent = '识别失败：' + e.message;
+  } finally {
+    hideProgress('holding');
+  }
+}
+
+async function extractPerson(role) {
+  const statusEl = document.getElementById(role + 'Status');
+  statusEl.textContent = '识别中，请稍候…';
+  setProgress(role, 0);
+  const fd = new FormData();
+  fd.append('role', role);
+  ['id_front','id_back','passport','cpf_certificate','proof_of_address'].forEach(k => {
+    const f = document.getElementById(role + '_' + k).files[0];
+    if (f) fd.append(k, f);
+  });
+  try {
+    const resp = await fetch('/api/extract/person', {method:'POST', body: fd});
+    if (!resp.ok) throw new Error(await resp.text());
+    const {job_id} = await resp.json();
+    const data = await pollExtractJob(job_id, role);
+    state[role].uploadId = data.upload_id;
+    state[role].data = data;
+    const extractDefs = role === 'administrador' ? ADMINISTRADOR_EXTRACT_FIELDS : PERSON_EXTRACT_FIELDS;
+    renderFieldGrid(role + 'Fields', extractDefs, state[role].data);
+    const manualDefs = role === 'ubo' ? [...PERSON_MANUAL_FIELDS_BASE, UBO_ADMIN_FLAG_FIELD] : PERSON_MANUAL_FIELDS_BASE;
+    renderFieldGrid(role + 'ManualFields', manualDefs, state[role].data);
+    statusEl.textContent = '识别完成，请核对下方字段';
+  } catch (e) {
+    statusEl.textContent = '识别失败：' + e.message;
+  } finally {
+    hideProgress(role);
+  }
+}
+
+renderFieldGrid('uboFields', PERSON_EXTRACT_FIELDS, {});
+renderFieldGrid('uboManualFields', [...PERSON_MANUAL_FIELDS_BASE, UBO_ADMIN_FLAG_FIELD], {});
+renderFieldGrid('administradorFields', ADMINISTRADOR_EXTRACT_FIELDS, {});
+renderFieldGrid('administradorManualFields', PERSON_MANUAL_FIELDS_BASE, {});
+
+function toggleAdminSame() {
+  const checked = document.getElementById('adminSameAsUbo').checked;
+  state.administrador.sameAsUbo = checked;
+  document.getElementById('adminUploadBlock').style.display = checked ? 'none' : 'block';
+  document.getElementById('adminSameNote').textContent = checked ? '（将复用最终受益人的资料，无需重新上传）' : '';
+}
+
+function collectAllRequiredOk() {
+  const missing = [];
+  COMPANY_FIELDS.forEach(f => { if (f.required && !document.querySelector(`#companyFields [data-key="${f.key}"]`).value) missing.push(f.cn); });
+  HOLDING_FIELDS.forEach(f => { if (f.required && !(state.holding.data[f.key])) missing.push(f.cn); });
+  PERSON_EXTRACT_FIELDS.forEach(f => { if (f.required && !(state.ubo.data[f.key])) missing.push('UBO-' + f.cn); });
+  [...PERSON_MANUAL_FIELDS_BASE, UBO_ADMIN_FLAG_FIELD].forEach(f => { if (f.required && !(state.ubo.data[f.key])) missing.push('UBO-' + f.cn); });
+  if (!state.administrador.sameAsUbo) {
+    ADMINISTRADOR_EXTRACT_FIELDS.forEach(f => { if (f.required && !(state.administrador.data[f.key])) missing.push('法人-' + f.cn); });
+    PERSON_MANUAL_FIELDS_BASE.forEach(f => { if (f.required && !(state.administrador.data[f.key])) missing.push('法人-' + f.cn); });
+  }
+  return missing;
+}
+
+function readCompanyData() {
+  const obj = {};
+  COMPANY_FIELDS.forEach(f => {
+    const el = document.querySelector(`#companyFields [data-key="${f.key}"]`);
+    obj[f.key] = el ? el.value : '';
+  });
+  return obj;
+}
+
+async function submitAll() {
+  const statusEl = document.getElementById('submitStatus');
+  const missing = collectAllRequiredOk();
+  if (missing.length) {
+    statusEl.textContent = '还有必填项未填写：' + missing.slice(0,5).join('、') + (missing.length > 5 ? ' 等' : '');
+    return;
+  }
+  document.getElementById('submitBtn').disabled = true;
+  statusEl.textContent = '提交中…';
+
+  const payload = {
+    company: readCompanyData(),
+    holding: state.holding.data,
+    ubo: state.ubo.data,
+    administrador_same_as_ubo: state.administrador.sameAsUbo,
+    administrador: state.administrador.data,
+    holding_upload_id: state.holding.uploadId,
+    ubo_upload_id: state.ubo.uploadId,
+    administrador_upload_id: state.administrador.uploadId,
+  };
+
+  try {
+    const resp = await fetch('/api/submit', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload),
+    });
+    if (!resp.ok) throw new Error(await resp.text());
+    const data = await resp.json();
+    document.getElementById('formRoot').style.display = 'none';
+    document.getElementById('successRoot').style.display = 'block';
+    document.getElementById('successId').textContent = data.submission_id;
+  } catch (e) {
+    statusEl.textContent = '提交失败：' + e.message;
+    document.getElementById('submitBtn').disabled = false;
+  }
+}
+</script>
+</body>
+</html>

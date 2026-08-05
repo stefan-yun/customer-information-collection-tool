@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>客户资料管理后台</title>
+<style>
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; max-width: 900px; margin: 40px auto; padding: 0 16px; color: #222; }
+  h1 { font-size: 20px; }
+  #loginBox { max-width: 320px; margin: 80px auto; text-align: center; }
+  #loginBox input { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 5px; }
+  #loginBox button, .logout-btn { padding: 10px 18px; background: #1a5f7a; color: #fff; border: none; border-radius: 5px; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; }
+  th { background: #f7f8fa; }
+  a.link { color: #1a5f7a; text-decoration: none; margin-right: 10px; }
+  button.link-btn { background: none; border: none; color: #1a5f7a; text-decoration: none; margin-right: 10px; cursor: pointer; font-size: 14px; padding: 0; }
+  button.delete-btn { background: none; border: none; color: #c0392b; text-decoration: none; cursor: pointer; font-size: 14px; padding: 0; }
+  #errMsg { color: #c0392b; font-size: 13px; margin-top: 8px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; }
+</style>
+</head>
+<body>
+
+<div id="loginBox">
+  <h1>客户资料管理后台</h1>
+  <input type="password" id="pwInput" placeholder="请输入密码">
+  <button onclick="login()">登录</button>
+  <div id="errMsg"></div>
+</div>
+
+<div id="mainBox" style="display:none;">
+  <div class="topbar">
+    <h1>已提交客户列表</h1>
+    <button class="logout-btn" onclick="logout()">退出登录</button>
+  </div>
+  <table>
+    <thead>
+      <tr><th>提交编号</th><th>提交时间</th><th>公司名称</th><th>UBO姓名</th><th>法人姓名</th><th>操作</th></tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<script>
+async function login() {
+  const pw = document.getElementById('pwInput').value;
+  const resp = await fetch('/api/admin/login', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({password: pw}),
+  });
+  if (resp.ok) {
+    showMain();
+  } else {
+    document.getElementById('errMsg').textContent = '密码错误';
+  }
+}
+
+async function logout() {
+  await fetch('/api/admin/logout', {method: 'POST'});
+  document.getElementById('mainBox').style.display = 'none';
+  document.getElementById('loginBox').style.display = 'block';
+}
+
+async function showMain() {
+  const resp = await fetch('/api/admin/submissions');
+  if (!resp.ok) {
+    document.getElementById('loginBox').style.display = 'block';
+    document.getElementById('mainBox').style.display = 'none';
+    return;
+  }
+  const rows = await resp.json();
+  document.getElementById('loginBox').style.display = 'none';
+  document.getElementById('mainBox').style.display = 'block';
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = '';
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.submission_id}</td>
+      <td>${r.submitted_at}</td>
+      <td>${r.company_name || ''}</td>
+      <td>${r.ubo_name || ''}</td>
+      <td>${r.administrador_name || ''}${r.translated_from_original ? ' <span title="部分字段是从中文自动翻译成英文的，建议核对">🔤已翻译</span>' : ''}</td>
+      <td>
+        <a class="link" href="/api/admin/submissions/${r.submission_id}/excel" target="_blank">下载Excel</a>
+        <a class="link" href="/api/admin/submissions/${r.submission_id}/export-hague">下载海牙认证文件夹(zip)</a>
+        <a class="link" href="/api/admin/submissions/${r.submission_id}/export-poa">下载POA文件夹(zip)</a>
+        <button class="delete-btn" onclick="deleteSubmission('${r.submission_id}')">删除</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+async function deleteSubmission(submissionId) {
+  if (!confirm(`确定要删除客户 ${submissionId} 的全部提交记录吗？此操作不可恢复。`)) {
+    return;
+  }
+  const resp = await fetch(`/api/admin/submissions/${submissionId}`, {method: 'DELETE'});
+  if (!resp.ok) {
+    alert('删除失败：' + (await resp.text()));
+    return;
+  }
+  showMain();
+}
+
+showMain();
+</script>
+</body>
+</html>
