@@ -85,6 +85,7 @@ async function showMain() {
       <td>${r.administrador_name || ''}${r.translated_from_original ? ' <span title="部分字段是从中文自动翻译成英文的，建议核对">🔤已翻译</span>' : ''}</td>
       <td>
         <a class="link" href="/api/admin/submissions/${r.submission_id}/excel" target="_blank">下载Excel</a>
+        <a class="link" href="/api/admin/submissions/${r.submission_id}/files/holding_aoa" target="_blank">下载公司章程</a>
         <a class="link" href="/api/admin/submissions/${r.submission_id}/export-hague">下载海牙认证文件夹(zip)</a>
         <a class="link" href="/api/admin/submissions/${r.submission_id}/export-poa">下载POA文件夹(zip)</a>
         <button class="delete-btn" onclick="deleteSubmission('${r.submission_id}')">删除</button>
